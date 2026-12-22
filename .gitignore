@@ -6,8 +6,22 @@
 /config.py
 ical_to_gcal_sync_client_secret.json
 ical_to_gcal_sync_credentials.json
+*_credentials.json
+*_client_secret.json
+client_secret*.json
+credentials*.json
 syncme.sh
 *.backup
+
+# Deployed-tree snapshot (contains secrets + 200MB of logs)
+/remote/
+
+# Local notes / scratch
+/notes.org
+/notes.org~
+.claudignore
+Dockerfile.claude
+docker-compose.claude.yaml
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
