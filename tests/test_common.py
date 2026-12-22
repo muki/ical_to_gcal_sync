@@ -6,6 +6,7 @@ These are the parts with real logic and real bugs (AUDIT F3/F6.1/F6.2).
 from datetime import datetime, timedelta, timezone
 
 from ical_sync.common import (
+    apply_anonymize,
     create_gcal_event_from_ical_event,
     create_id,
     diff_gcal_vs_ical,
@@ -212,6 +213,38 @@ def test_diff_missing_summary_in_gcal():
         "end": {"dateTime": end.isoformat()},
     }
     assert diff_gcal_vs_ical(gcal, ical) == []
+
+
+# ---------------------------------------------------------------------------
+# data-driven anonymisation (P3.1)
+# ---------------------------------------------------------------------------
+
+
+def test_apply_anonymize_replaces_summary_and_strips():
+    start = datetime(2026, 12, 22, 10, 0, tzinfo=timezone.utc)
+    ev = make_ical_event(summary="Secret meeting", description="notes",
+                         location="HQ", start=start, end=start + timedelta(hours=1))
+    apply_anonymize(ev, {"summary": "Busy", "strip": ["description", "location"]})
+    assert ev.summary == "Busy"
+    assert ev.description == ""
+    assert ev.location == ""
+
+
+def test_apply_anonymize_no_rules_is_noop():
+    start = datetime(2026, 12, 22, 10, 0, tzinfo=timezone.utc)
+    ev = make_ical_event(summary="Keep", description="d", start=start,
+                         end=start + timedelta(hours=1))
+    apply_anonymize(ev, None)
+    apply_anonymize(ev, {})
+    assert ev.summary == "Keep"
+    assert ev.description == "d"
+
+
+def test_apply_anonymize_summary_none_keeps_title():
+    start = datetime(2026, 12, 22, 10, 0, tzinfo=timezone.utc)
+    ev = make_ical_event(summary="Keep", start=start, end=start + timedelta(hours=1))
+    apply_anonymize(ev, {"summary": None, "strip": ["location"]})
+    assert ev.summary == "Keep"
 
 
 # ---------------------------------------------------------------------------

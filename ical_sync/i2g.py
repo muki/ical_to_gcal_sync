@@ -18,6 +18,7 @@ from icalevents.icalevents import events
 
 from .common import (
     DEFAULT_TIMEDELTA_DAYS,
+    apply_anonymize,
     create_gcal_event_from_ical_event,
     create_id,
     diff_gcal_vs_ical,
@@ -113,6 +114,10 @@ def collect_ical_events(feed, config, logger):
             ev.start = ev.start.replace(tzinfo=timezone.utc)
         if ev.end is not None and ev.end.tzinfo is None:
             ev.end = ev.end.replace(tzinfo=timezone.utc)
+
+        # data-driven anonymisation (AUDIT P3.1): rules live in the feed
+        # config, applied before diffing so updates can't leak real data
+        apply_anonymize(ev, feed.get("anonymize"))
 
         try:
             if "EVENT_PREPROCESSOR" in config:

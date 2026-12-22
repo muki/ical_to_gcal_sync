@@ -177,6 +177,34 @@ def create_gcal_event_from_ical_event(ical_event, ical_id, feed, gcal_timezone, 
 
 
 # ---------------------------------------------------------------------------
+# anonymisation rules (data, not code — AUDIT P3.1)
+# ---------------------------------------------------------------------------
+
+
+def apply_anonymize(ev, rules):
+    """Apply a feed's ``anonymize`` rules to an icalevents event in place.
+
+    ``rules`` is a dict from the feed config, e.g.::
+
+        {"summary": "Busy", "strip": ["description", "location"]}
+
+    - ``summary``: replacement text (``None`` keeps the original).
+    - ``strip``: text fields blanked to ``""``.
+
+    Applied right after collection so the diff, the insert and the update
+    paths all see the anonymised event (no real data leaks on updates).
+    """
+    if not rules:
+        return
+    summary = rules.get("summary")
+    if summary is not None:
+        ev.summary = summary
+    for field in rules.get("strip", ()):
+        if hasattr(ev, field):
+            setattr(ev, field, "")
+
+
+# ---------------------------------------------------------------------------
 # diffing (i2g direction)
 # ---------------------------------------------------------------------------
 

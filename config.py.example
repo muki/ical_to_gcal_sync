@@ -14,6 +14,14 @@ import os
 #
 #  Feeds can be of mixed types
 
+#
+# 'anonymize' (optional): data-driven anonymisation rules for this feed
+# (AUDIT P3.1) — no code needed:
+#   {'summary': 'Busy', 'strip': ['description', 'location']}
+# 'summary' replaces the event title; 'strip' blanks the listed text fields.
+# The optional EVENT_PREPROCESSOR hook below still runs afterwards as a
+# keep/skip filter (return False to drop the event entirely).
+
 ICAL_FEEDS = [
     {'source': '<ICAL URL OR DIRECTORY PATH>', 'destination': '<GOOGLE CAL ID>', 'files': False},
 #   ...
