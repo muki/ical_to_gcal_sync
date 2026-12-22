@@ -1,0 +1,20 @@
+# /etc/systemd/system/ical-sync-i2g.service
+# Run one iCal -> GCal sync. Triggered by ical-sync-i2g.timer.
+[Unit]
+Description=ical_sync: iCal feeds -> Google Calendar
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=pi
+WorkingDirectory=/home/pi/code/ical_to_gcal_sync
+EnvironmentFile=/home/pi/code/ical_to_gcal_sync/.env
+ExecStart=/home/pi/.venvs/ical_to_gcal_sync/bin/python -m ical_sync i2g
+Nice=10
+IOSchedulingClass=idle
+# Failures are visible via `systemctl --failed` and journalctl; the
+# dead-man ping (PING_URL) only fires on clean runs.
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,18 @@
+# /etc/systemd/system/ical-sync-g2i-full.service
+# Run the verbatim GCal -> CalDAV copy. Triggered by ical-sync-g2i-full.timer.
+[Unit]
+Description=ical_sync: Google Calendar -> CalDAV (full copy)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=pi
+WorkingDirectory=/home/pi/code/ical_to_gcal_sync
+EnvironmentFile=/home/pi/code/ical_to_gcal_sync/.env
+ExecStart=/home/pi/.venvs/ical_to_gcal_sync/bin/python -m ical_sync g2i_full
+Nice=10
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=multi-user.target

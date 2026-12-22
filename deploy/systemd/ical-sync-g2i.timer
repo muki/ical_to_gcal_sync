@@ -1,0 +1,12 @@
+# /etc/systemd/system/ical-sync-g2i.timer
+[Unit]
+Description=Run ical_sync g2i every 15 minutes
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=15min
+Persistent=true
+RandomizedDelaySec=90
+
+[Install]
+WantedBy=timers.target

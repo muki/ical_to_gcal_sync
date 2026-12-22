@@ -86,3 +86,20 @@ def write_status(status_path, entries):
 
 def exit_code_for(entries):
     return 1 if any(e.get("errors", 0) > 0 for e in entries.values()) else 0
+
+
+def ping(config, logger):
+    """Dead-man switch: GET ``PING_URL`` after a successful run (Uptime Kuma
+    push monitor / healthchecks.io compatible). No-op when unset. A ping
+    failure is logged but never fails the sync."""
+    url = os.environ.get("PING_URL") or config.get("PING_URL")
+    if not url:
+        return
+    try:
+        import requests
+
+        resp = requests.get(url, timeout=10)
+        resp.raise_for_status()
+        logger.debug("> Dead-man ping ok (%s)" % url)
+    except Exception as e:  # never fail the sync over the ping
+        logger.warning("> Dead-man ping failed: %s" % e)

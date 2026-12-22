@@ -1,0 +1,13 @@
+# /etc/systemd/system/ical-sync-i2g.timer
+# Every 15 minutes, replacing the old cron entries.
+[Unit]
+Description=Run ical_sync i2g every 15 minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=15min
+Persistent=true
+RandomizedDelaySec=60
+
+[Install]
+WantedBy=timers.target

@@ -25,7 +25,7 @@ from icalendar import Calendar, Event
 from .caldav import delete_caldav_event, get_caldav_events, put_caldav_event
 from .common import DEFAULT_TIMEDELTA_DAYS, load_config, setup_logging
 from .gcal import auth_with_calendar_api, get_gcal_events
-from .status import DEFAULT_STATUS_PATH, FeedStats, exit_code_for, summary_line, write_status
+from .status import DEFAULT_STATUS_PATH, FeedStats, exit_code_for, ping, summary_line, write_status
 
 # fields copied verbatim from the GCal event in "full" mode
 COPIED_FIELDS = ("summary", "description", "location")
@@ -227,7 +227,10 @@ def main():
         }
 
     write_status(config.get("STATUS_PATH", DEFAULT_STATUS_PATH), entries)
-    sys.exit(exit_code_for(entries))
+    code = exit_code_for(entries)
+    if code == 0:
+        ping(config, logger)
+    sys.exit(code)
 
 
 if __name__ == "__main__":

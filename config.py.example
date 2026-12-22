@@ -70,6 +70,11 @@ STATUS_PATH = 'status.json'
 # calendar, so it is opt-in (AUDIT F6.3).
 DELETE_MODE = 'never'
 
+# Dead-man switch: GET this URL after each fully successful run (Uptime Kuma
+# push monitor / healthchecks.io compatible). No-op when unset. Put the real
+# URL in the chmod 600 env file, not in a committed config.
+PING_URL = None
+
 # Time to pause between successive API calls that may trigger rate-limiting protection
 API_SLEEP_TIME = 0.10
 

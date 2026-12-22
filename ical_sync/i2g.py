@@ -27,7 +27,7 @@ from .common import (
     setup_logging,
 )
 from .gcal import auth_with_calendar_api, get_gcal_calendar, get_gcal_events
-from .status import DEFAULT_STATUS_PATH, FeedStats, exit_code_for, summary_line, write_status
+from .status import DEFAULT_STATUS_PATH, FeedStats, exit_code_for, ping, summary_line, write_status
 
 
 def get_current_events_from_files(path, logger):
@@ -327,7 +327,10 @@ def main():
         }
 
     write_status(config.get("STATUS_PATH", DEFAULT_STATUS_PATH), entries)
-    sys.exit(exit_code_for(entries))
+    code = exit_code_for(entries)
+    if code == 0:
+        ping(config, logger)
+    sys.exit(code)
 
 
 if __name__ == "__main__":
