@@ -1,30 +1,15 @@
-arrow==1.2.3
-cachetools==5.2.0
-certifi==2024.7.4
-charset-normalizer==2.0.12
-DateTime==4.7
-google-api-core==2.10.2
-google-api-python-client==2.65.0
-google-auth==2.13.0
-google-auth-httplib2==0.1.0
-google-auth-oauthlib==0.6.0
-googleapis-common-protos==1.56.4
-httplib2==0.22.0
-icalendar==6.1.3
-icalevents==0.2.1
-idna==3.7
-oauthlib==3.2.2
-protobuf==4.25.8
-pyasn1==0.4.8
-pyasn1-modules==0.2.8
-pyparsing==2.4.7
-python-dateutil==2.9.0.post0
-pytz==2024.2
-requests==2.32.4
-requests-oauthlib==1.3.1
-rsa==4.9
-six==1.16.0
-tzdata==2025.2
-uritemplate==4.1.1
-urllib3==2.6.0
-zope.interface==5.5.0
+# Direct dependencies, pinned to the versions tested with this package
+# (Python 3.14, verified 2026-12-22). Transitive deps resolve from these;
+# the old requirements.txt was a full freeze of the Pi's stale venv.
+arrow>=1.4,<2
+icalendar>=7.3,<8
+icalevents>=0.3,<0.4
+google-api-python-client>=2.204,<3
+google-auth>=2.63,<3
+google-auth-oauthlib>=1.6,<2
+python-dateutil>=2.9
+requests>=2.34,<3
+tzdata>=2026.6
+
+# dev/test
+pytest>=9.2
