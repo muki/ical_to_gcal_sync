@@ -79,6 +79,10 @@ attached — they will not hang on a browser redirect from cron/systemd
   that job; missed ping = something broke.
 - `cat status.json` on the Pi shows last run per feed: counts, errors,
   duration, git rev, timestamp.
+- `status.html` next to it is a static page regenerated on every run —
+  serve the repo directory read-only (or copy both files anywhere) and
+  point a browser at it. No app, no deps; a "Run now" button is
+  deliberately not included (read-only first, AUDIT P3.2).
 - `make status` from a checkout does the same over ssh.
 
 ## Operations
