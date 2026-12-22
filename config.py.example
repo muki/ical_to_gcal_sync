@@ -1,3 +1,5 @@
+import os
+
 # iCal feeds. More than one feed can be specified.
 #
 # 'source': The iCal feed URL for the events that should be synced to the Google Calendar.
@@ -20,8 +22,12 @@ ICAL_FEEDS = [
 # Authentication information for the ical feeds.
 # The same credentials are used for all feeds where 'files' is False
 # If the feed does not require authentication or if FILES is true, it should be left to None
-ICAL_FEED_USER = None
-ICAL_FEED_PASS = None
+#
+# Prefer providing these via the environment (a chmod 600 env file sourced by
+# systemd/cron), never inline in a script: the old deployment leaked the
+# Radicale password this way (AUDIT F2).
+ICAL_FEED_USER = os.getenv("ICAL_FEED_USER", None)
+ICAL_FEED_PASS = os.getenv("ICAL_FEED_PASS", None)
 
 # If the iCalendar server is using a self signed ssl certificate, certificate checking must be disabled.
 # This option applies to all feeds where 'files' is False
@@ -40,8 +46,29 @@ CREDENTIAL_PATH = 'ical_to_gcal_sync_credentials.json'
 # Application name for the Google Calendar API
 APPLICATION_NAME = 'ical_to_gcal_sync'
 
-# File to use for logging output
-LOGFILE = 'ical_to_gcal_sync.log'
+# File to use for logging output. None = log to stderr (cron/journal captures it).
+LOGFILE = None
+
+# Log level: DEBUG, INFO (default), WARNING, ERROR
+LOG_LEVEL = 'INFO'
+
+# Rotation settings, used only when LOGFILE is set
+LOG_MAX_BYTES = 10485760  # 10 MB per file
+LOG_BACKUP_COUNT = 5      # keep 5 rotated files
+
+# Set REAUTH = True to allow the interactive OAuth browser flow when a TTY is
+# attached. Without this (or a TTY), the jobs fail fast with a loud message
+# instead of hanging on a browser redirect (AUDIT F1).
+REAUTH = False
+
+# Where the per-feed run summary is appended (JSON).
+STATUS_PATH = 'status.json'
+
+# Deletion policy for the i2g direction: events in the destination GCal
+# calendar that are not in the feed are left alone by default ("never").
+# "feed-only" deletes them — pointed at 'primary' that erases your real
+# calendar, so it is opt-in (AUDIT F6.3).
+DELETE_MODE = 'never'
 
 # Time to pause between successive API calls that may trigger rate-limiting protection
 API_SLEEP_TIME = 0.10
