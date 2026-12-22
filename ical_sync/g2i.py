@@ -192,11 +192,16 @@ def sync_feed(feed, service, config, logger, mode):
     return stats
 
 
-def main():
+def main(force_full=None):
+    """Run the g2i direction. ``force_full`` None = auto-detect from config
+    (full mode when GCAL_FULL_FEEDS is set); True/False pins the mode so the
+    console-script entry points don't cross over when both feed lists exist."""
     config = load_config("g2i")
     logger = setup_logging(config)
 
-    full_mode = "GCAL_FULL_FEEDS" in config and config.get("GCAL_FULL_FEEDS")
+    if force_full is None:
+        force_full = bool(config.get("GCAL_FULL_FEEDS"))
+    full_mode = force_full
     mode = "full" if full_mode else "anonymize"
     feeds_key = "GCAL_FULL_FEEDS" if full_mode else "GCAL_FEEDS"
 

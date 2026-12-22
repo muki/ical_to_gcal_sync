@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ical-sync"
+version = "1.0.0"
+description = "One-way calendar syncs between iCal feeds (CalDAV) and Google Calendar, with optional anonymisation"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+dependencies = [
+    "arrow>=1.4,<2",
+    "icalendar>=7.3,<8",
+    "icalevents>=0.3,<0.4",
+    "google-api-python-client>=2.204,<3",
+    "google-auth>=2.63,<3",
+    "google-auth-oauthlib>=1.6,<2",
+    "python-dateutil>=2.9",
+    "requests>=2.34,<3",
+    "tzdata>=2026.6",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=9.2"]
+
+[project.scripts]
+ical-sync = "ical_sync.__main__:main"
+ical-sync-i2g = "ical_sync.run_i2g:main"
+ical-sync-g2i = "ical_sync.run_g2i:main"
+ical-sync-g2i-full = "ical_sync.run_g2i_full:run"
+
+[tool.setuptools]
+packages = ["ical_sync"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

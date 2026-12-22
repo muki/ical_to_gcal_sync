@@ -85,6 +85,27 @@ attached — they will not hang on a browser redirect from cron/systemd
   deliberately not included (read-only first, AUDIT P3.2).
 - `make status` from a checkout does the same over ssh.
 
+## Packaging (pipx / docker)
+
+The package installs cleanly and ships console scripts
+(`ical-sync`, `ical-sync-i2g`, `ical-sync-g2i`, `ical-sync-g2i-full`):
+
+```sh
+pipx install .            # or: python -m venv .venv && .venv/bin/pip install .
+ical-sync-i2g
+```
+
+Or containers, for hosts without a venv:
+
+```sh
+docker build -f Dockerfile.ical-sync -t ical-sync .
+docker compose -f docker-compose.ical-sync.yaml up -d   # 3 jobs, 15-min loops
+```
+
+`config.py`, `.env` and the Google JSON files are mounted read-only, never
+baked into the image. Note: the image build itself was not verified in
+development (no docker daemon on the dev host); the pip path was.
+
 ## Operations
 
 ```sh

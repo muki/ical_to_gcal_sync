@@ -1,0 +1,39 @@
+# Three one-way sync jobs, each in its own container looping every 15 min.
+# Prereqs next to this file:
+#   config.py  — from config.py.example, feeds + destinations filled in
+#   .env       — chmod 600: ICAL_FEED_USER/PASS, PING_URL, ...
+#   ical_to_gcal_sync_client_secret.json + ical_to_gcal_sync_credentials.json
+# (see deploy/DEPLOY.md for the OAuth token dance)
+services:
+  i2g:
+    build: { context: ., dockerfile: Dockerfile.ical-sync }
+    command: ["sh", "-c", "while true; do ical-sync-i2g; sleep 900; done"]
+    volumes:
+      - ./config.py:/app/config.py:ro
+      - ./.env:/app/.env:ro
+      - ./ical_to_gcal_sync_client_secret.json:/app/ical_to_gcal_sync_client_secret.json:ro
+      - ./ical_to_gcal_sync_credentials.json:/app/ical_to_gcal_sync_credentials.json:ro
+    env_file: [.env]
+    restart: unless-stopped
+
+  g2i:
+    build: { context: ., dockerfile: Dockerfile.ical-sync }
+    command: ["sh", "-c", "while true; do ical-sync-g2i; sleep 900; done"]
+    volumes:
+      - ./config.py:/app/config.py:ro
+      - ./.env:/app/.env:ro
+      - ./ical_to_gcal_sync_client_secret.json:/app/ical_to_gcal_sync_client_secret.json:ro
+      - ./ical_to_gcal_sync_credentials.json:/app/ical_to_gcal_sync_credentials.json:ro
+    env_file: [.env]
+    restart: unless-stopped
+
+  g2i-full:
+    build: { context: ., dockerfile: Dockerfile.ical-sync }
+    command: ["sh", "-c", "while true; do ical-sync-g2i-full; sleep 900; done"]
+    volumes:
+      - ./config.py:/app/config.py:ro
+      - ./.env:/app/.env:ro
+      - ./ical_to_gcal_sync_client_secret.json:/app/ical_to_gcal_sync_client_secret.json:ro
+      - ./ical_to_gcal_sync_credentials.json:/app/ical_to_gcal_sync_credentials.json:ro
+    env_file: [.env]
+    restart: unless-stopped
