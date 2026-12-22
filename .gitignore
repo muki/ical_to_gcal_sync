@@ -4,6 +4,10 @@
 /client_secret.json
 /credentials.pckl
 /config.py
+ical_to_gcal_sync_client_secret.json
+ical_to_gcal_sync_credentials.json
+syncme.sh
+*.backup
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
