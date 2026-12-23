@@ -299,11 +299,12 @@ Phased so each phase is independently valuable and shippable. P0 is urgent.
 
 > **Execution status — 2026-12-23.** Every **[AUTO]** item below is done on
 > branch `muki`; checkboxes updated in place with the implementing commit.
-> **[USER]** items: the fresh Pi install is confirmed done (systemd timers
-> running, all three jobs verified by the user). Killing the old cron entries,
-> rotating the Radicale password, and creating the Uptime Kuma push monitor
-> are **not verifiable from the repo** — confirm on the Pi; the consolidated
-> list at the end of this section tracks them. Post-audit additions not in
+> **[USER]** items: the fresh Pi install and the old-cron removal are confirmed
+> done (systemd timers running, all three jobs verified; `crontab -l` clean,
+> both per the user on 2026-12-23). Rotating the Radicale password and creating
+> the Uptime Kuma push monitor are **not verifiable from the repo** — confirm
+> on the Pi; the consolidated list at the end of this section tracks them.
+> Post-audit additions not in
 > this plan: OAuth console flow for headless re-auth (`72467d1`→`036d3b2`),
 > `GCAL_DELETE_MODE` flag for the g2i deletion policy (`1ca0da0`), and
 > config-example documentation (`ee3e9c4`, `29f5227`).
@@ -312,10 +313,10 @@ Phased so each phase is independently valuable and shippable. P0 is urgent.
 
 The old deployment is not being saved (see decision note at top). P0 is only:
 
-- [ ] **[USER]** Kill the three cron entries on the Pi (stops the 15-min hangs
+- [x] **[USER]** Kill the three cron entries on the Pi (stops the 15-min hangs
 and log growth); optionally `rm -rf /home/pi/code/ical_to_gcal_sync`
-once the crontab has been skimmed for intent. — *unverified 2026-12-23;
-confirm on the Pi (`crontab -l`).*
+once the crontab has been skimmed for intent. **Confirmed by the user
+2026-12-23** (`crontab -l` shows the entries gone).
 - [ ] **[USER]** Rotate the leaked Radicale password (F2) - the new deployment
 uses the rotated one; move creds to a 600-perm env file, never into
 scripts. (Agent prepares the env-file template; user creates the secret.)
@@ -422,7 +423,7 @@ management, no cloud hosting — the tool stays a self-hosted bridge.
 
 ### Consolidated [USER] list (batch into ONE interruption, then proceed with [AUTO] work)
 
-1. Kill the 3 cron entries on the Pi; optionally delete `/home/pi/code/ical_to_gcal_sync`. — *unverified 2026-12-23*
+1. ~~Kill the 3 cron entries on the Pi; optionally delete `/home/pi/code/ical_to_gcal_sync`.~~ — **done, user-confirmed 2026-12-23** (`crontab -l` clean)
 2. Rotate the Radicale password; fill the agent-prepared env-file template with the new secret. — *unverified 2026-12-23; env file in place on the Pi, rotation itself unconfirmed*
 3. ~~Answer open questions Q1–Q5~~ — **answered 2026-12-22, see §7.**
 4. Create a Uptime Kuma push monitor (Gotify notification) and put its URL in the env file. — *unverified 2026-12-23; `PING_URL` wiring shipped in `a0e14a7`, no-op while unset*
