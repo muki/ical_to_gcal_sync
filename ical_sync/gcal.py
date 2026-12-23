@@ -16,6 +16,12 @@ def _console_auth(flow, logger):
     """
     import sys
 
+    # Desktop-type clients may use http://localhost (any port) without
+    # console registration. The redirect lands on a page that fails to
+    # load - that is expected; the user pastes the URL back. Setting
+    # flow.redirect_uri covers both the auth request and the token
+    # exchange (requests_oauthlib sends it from the session).
+    flow.redirect_uri = "http://localhost"
     auth_url, _state = flow.authorization_url(prompt="consent")
     print("Open this URL in a browser on ANY device to authorize:")
     print()
