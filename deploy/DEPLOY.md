@@ -17,6 +17,13 @@ Logs go to the systemd journal (`journalctl -u ical-sync-i2g` etc.); no log
 files to rotate. `status.json` in the repo directory holds the per-feed run
 summary; exit code is nonzero when any feed had errors.
 
+Deletion policy: the g2i mirror tracks a rolling window by default
+(`GCAL_DELETE_MODE = 'window'`) — events that fall outside the synced time
+range are pruned on each run. Set `GCAL_DELETE_MODE = 'never'` in config.py to
+let the mirror accumulate history instead. The i2g direction never deletes
+(`DELETE_MODE = 'never'`); flipping it to `'feed-only'` against `primary`
+would erase your real calendar, so it stays opt-in (AUDIT F6.3).
+
 ## One-time install (on the Pi)
 
 ```sh

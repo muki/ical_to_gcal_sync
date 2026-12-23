@@ -297,73 +297,97 @@ alerting on.
 
 Phased so each phase is independently valuable and shippable. P0 is urgent.
 
+> **Execution status — 2026-12-23.** Every **[AUTO]** item below is done on
+> branch `muki`; checkboxes updated in place with the implementing commit.
+> **[USER]** items: the fresh Pi install is confirmed done (systemd timers
+> running, all three jobs verified by the user). Killing the old cron entries,
+> rotating the Radicale password, and creating the Uptime Kuma push monitor
+> are **not verifiable from the repo** — confirm on the Pi; the consolidated
+> list at the end of this section tracks them. Post-audit additions not in
+> this plan: OAuth console flow for headless re-auth (`72467d1`→`036d3b2`),
+> `GCAL_DELETE_MODE` flag for the g2i deletion policy (`1ca0da0`), and
+> config-example documentation (`ee3e9c4`, `29f5227`).
+
 ### P0 — Stop the bleeding, keep what matters (hours)
 
 The old deployment is not being saved (see decision note at top). P0 is only:
 
 - [ ] **[USER]** Kill the three cron entries on the Pi (stops the 15-min hangs
-      and log growth); optionally `rm -rf /home/pi/code/ical_to_gcal_sync`
-      once the crontab has been skimmed for intent.
-- [ ] **[USER]** Rotate the leaked Radicale password (F2) — the new deployment
-      uses the rotated one; move creds to a 600-perm env file, never into
-      scripts. (Agent prepares the env-file template; user creates the secret.)
-- [ ] **[AUTO]** Add `remote/`, `*.log`, `*_credentials.json` to `.gitignore`.
-- [ ] **[AUTO]** Extract what's needed from `remote/` (crontab intent, venv
-      path, Radicale endpoints) into `deploy/NOTES.md`, then delete `remote/`
-      (user has declared the deployment ripe for deletion; this is the audit's
-      own extraction step).
-- [ ] No re-auth of the old stack. The OAuth fail-fast behavior (never enter
+and log growth); optionally `rm -rf /home/pi/code/ical_to_gcal_sync`
+once the crontab has been skimmed for intent. — *unverified 2026-12-23;
+confirm on the Pi (`crontab -l`).*
+- [ ] **[USER]** Rotate the leaked Radicale password (F2) - the new deployment
+uses the rotated one; move creds to a 600-perm env file, never into
+scripts. (Agent prepares the env-file template; user creates the secret.)
+— *unverified 2026-12-23; the env file is in place on the Pi, but whether the
+secret itself was rotated is not confirmable from the repo.*
+- [x] **[AUTO]** Add `remote/`, `*.log`, `*_credentials.json` to `.gitignore`.
+      Done: `668677c`.
+- [x] **[AUTO]** Extract what's needed from `remote/` (crontab intent, venv
+path, Radicale endpoints) into `deploy/NOTES.md`, then delete `remote/`
+(user has declared the deployment ripe for deletion; this is the audit's
+own extraction step). Done: `668677c` — `remote/` extracted and deleted.
+- [x] No re-auth of the old stack. The OAuth fail-fast behavior (never enter
       `run_local_server` from cron) moves into the new code as a requirement
-      (tracked under P1).
+      (tracked under P1). Met by the auth fail-fast below (`0a78153`);
+      interactive re-auth later moved to the console flow (`72467d1`→`036d3b2`).
 
 ### P1 — Correctness + hygiene (a session or two)
 
 All **[AUTO]** — the open questions that touched this phase are answered (§7);
 no user input needed:
 
-- [ ] **[AUTO]** Fix F6.1 (explicit parameters), F6.2 (`or` + empty-string
+- [x] **[AUTO]** Fix F6.1 (explicit parameters), F6.2 (`or` + empty-string
       normalization), F3 (churn), F6.4 (distinct error logging), F6.5
-      (fake URL).
-- [ ] **[AUTO]** Collapse the three deployed scripts into one package: shared
+      (fake URL). Done: `0a78153`.
+- [x] **[AUTO]** Collapse the three deployed scripts into one package: shared
       `gcal.py`/`caldav.py`/`config.py`, thin per-direction entry points;
       deletion behind an explicit config flag (F6.3), default `never`.
       `ical_to_gcal_sync.py` moves to `reference/` (Q2: keep for reference,
-      not part of the deployable package).
-- [ ] **[AUTO]** Add `timeMax` to i2g GCal listing; single pass per destination
-      calendar (F5).
-- [ ] **[AUTO]** Run summary per run: `feed=personal added=2 updated=0
+      not part of the deployable package). Done: `0a78153`.
+- [x] **[AUTO]** Add `timeMax` to i2g GCal listing; single pass per destination
+      calendar (F5). Done: `0a78153`.
+- [x] **[AUTO]** Run summary per run: `feed=personal added=2 updated=0
       deleted=0 errors=0 duration=4.2s rev=<git sha>` logged once and appended
-      to a small `status.json`; nonzero exit when errors > 0.
-- [ ] **[AUTO]** Log rotation (`RotatingFileHandler`); drop DEBUG in prod via
-      config.
-- [ ] **[USER]** Pin Python version + regenerate `requirements.txt` from the
+      to a small `status.json`; nonzero exit when errors > 0. Done: `0a78153`
+      (`ical_sync/status.py`).
+- [x] **[AUTO]** Log rotation (`RotatingFileHandler`); drop DEBUG in prod via
+      config. Done: `0a78153`.
+- [x] **[USER]** Pin Python version + regenerate `requirements.txt` from the
       Pi's actual venv (`pip freeze`) — requires reading the old Pi venv before
       it's deleted; alternatively pin a fresh version and note the divergence.
-- [ ] **[AUTO]** Tests for the pure functions (`create_id`,
+      Resolved by the "pin fresh" alternative: `cbb1328`; divergence documented
+      in `deploy/NOTES.md`.
+- [x] **[AUTO]** Tests for the pure functions (`create_id`,
       diff/normalization, event→ical conversion) — they're the parts with real
-      logic and real bugs.
-- [ ] **[AUTO]** Auth fail-fast: `auth_with_calendar_api` exits nonzero with a
+      logic and real bugs. Done: `0a78153` (`tests/test_common.py`).
+- [x] **[AUTO]** Auth fail-fast: `auth_with_calendar_api` exits nonzero with a
       loud message when non-interactive refresh is impossible; never call
-      `run_local_server` unless a TTY/`--reauth` flag is present.
+      `run_local_server` unless a TTY/`--reauth` flag is present. Done:
+      `0a78153` (`ical_sync/gcal.py`).
 
 ### P2 — Deployment you can remember and share
 
-- [ ] **[AUTO]** `deploy/` in repo: systemd units + timers (systemd gives you
+- [x] **[AUTO]** `deploy/` in repo: systemd units + timers (systemd gives you
       `journalctl -u ical-sync-i2g`, timers, and `OnFailure=` hooks for free),
       env-file template, `DEPLOY.md` with the full setup narrative (Pi paths,
-      venv, OAuth re-auth procedure, Radicale endpoints).
-- [ ] **[AUTO]** Dead-man switch *wiring*: after each successful run, GET a
+      venv, OAuth re-auth procedure, Radicale endpoints). Done: `a0e14a7`.
+- [x] **[AUTO]** Dead-man switch *wiring*: after each successful run, GET a
       configurable `PING_URL` (Uptime Kuma push monitor; also compatible with
       healthchecks.io); no-op when unset. CalDAV/HTTP errors counted and
-      surfaced in the run summary; 507 treated as a hard error (Q5).
+      surfaced in the run summary; 507 treated as a hard error (Q5). Done:
+      `a0e14a7`.
 - [ ] **[USER]** Create a Uptime Kuma push monitor (notifying Gotify) and put
-      its URL in the env file.
-- [ ] **[AUTO]** `Makefile`/script: `make deploy` = ssh + git pull + pip install
+      its URL in the env file. — *unverified 2026-12-23; wiring shipped in
+      `a0e14a7` and no-ops while `PING_URL` is unset.*
+- [x] **[AUTO]** `Makefile`/script: `make deploy` = ssh + git pull + pip install
       + restart; `make status` = last run summary from the Pi. (Written and
-      locally dry-run; not executed against the Pi.)
-- [ ] **[USER]** Fresh install on the Pi once P1 code is merged: clone, venv,
+      locally dry-run; not executed against the Pi.) Done: `a0e14a7`.
+- [x] **[USER]** Fresh install on the Pi once P1 code is merged: clone, venv,
       env file, OAuth re-auth on laptop + copy token, enable timers. First
-      version is deployable here even if P3 is unfinished.
+      version is deployable here even if P3 is unfinished. **Done 2026-12-23**
+      (user-reported: timers enabled, all three jobs verified; OAuth done via
+      the console flow `72467d1`→`036d3b2`).
 
 ### P3 — Generalize + UI (the idea you floated)
 
@@ -371,6 +395,12 @@ Goal shape: other people can run their own feeds→calendar syncs, and you can
 see at a glance whether it's healthy. Recommended order, cheapest first.
 Building all of P3 is **[AUTO]**; only the final "share with friends" step is
 **[USER]** (host it). Multi-tenant/infra topology deferred per Q3.
+
+> **Done 2026-12-23:** items 1–3 built — `b49fdb6` (data-driven per-feed
+> anonymisation rules), `ba7b49c` (static status page regenerated each run;
+> static-only, no "Run now" button, per the read-only-first decision),
+> `e3045a9` (pyproject/pipx console scripts + Dockerfile/compose). Item 4
+> (per-user OAuth) stays deferred per Q3.
 
 1. **Config-driven, multi-user-ready core** (from P1): per-feed config with
    anonymisation rules as data (summary template, strip fields) instead of a
@@ -392,12 +422,12 @@ management, no cloud hosting — the tool stays a self-hosted bridge.
 
 ### Consolidated [USER] list (batch into ONE interruption, then proceed with [AUTO] work)
 
-1. Kill the 3 cron entries on the Pi; optionally delete `/home/pi/code/ical_to_gcal_sync`.
-2. Rotate the Radicale password; fill the agent-prepared env-file template with the new secret.
+1. Kill the 3 cron entries on the Pi; optionally delete `/home/pi/code/ical_to_gcal_sync`. — *unverified 2026-12-23*
+2. Rotate the Radicale password; fill the agent-prepared env-file template with the new secret. — *unverified 2026-12-23; env file in place on the Pi, rotation itself unconfirmed*
 3. ~~Answer open questions Q1–Q5~~ — **answered 2026-12-22, see §7.**
-4. Create a Uptime Kuma push monitor (Gotify notification) and put its URL in the env file.
-5. When a deployable version exists: fresh install on the Pi (DEPLOY.md walkthrough).
-6. (P3, later) Decide hosting/friend topology (deferred per Q3).
+4. Create a Uptime Kuma push monitor (Gotify notification) and put its URL in the env file. — *unverified 2026-12-23; `PING_URL` wiring shipped in `a0e14a7`, no-op while unset*
+5. ~~When a deployable version exists: fresh install on the Pi (DEPLOY.md walkthrough).~~ — **done 2026-12-23** (timers running, all three jobs verified)
+6. (P3, later) Decide hosting/friend topology (deferred per Q3). — still open
 
 Everything else in this plan is [AUTO] and can run unattended overnight.
 
