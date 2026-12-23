@@ -155,8 +155,11 @@ RESTORE_DELETED_EVENTS = True
 # False (delete/skip) the event from the Calendar. If this returns False on an event
 # that is already in the Google Calendar, the event will be deleted from the Google
 # Calendar
-import icalevents
-def EVENT_PREPROCESSOR(ev: icalevents.icalparser.Event) -> bool:
+# NOTE: the annotation is a STRING on purpose. A bare `import icalevents`
+# does not expose the `icalparser` submodule attribute (icalevents 0.3.x),
+# so an eagerly-evaluated annotation would crash config loading on the
+# g2i jobs, which never import icalevents themselves.
+def EVENT_PREPROCESSOR(ev: "icalevents.icalparser.Event") -> bool:
     # include all entries by default
     # see README.md for examples of rules that make changes/skip
     return True
