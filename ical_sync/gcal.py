@@ -5,16 +5,16 @@ from __future__ import print_function
 __all__ = ["auth_with_calendar_api", "get_gcal_events", "get_gcal_calendar"]
 
 
-def _console_auth(flow, logger):
+def _console_auth(flow):
     """Manual OAuth: print the auth URL, accept the pasted redirect URL.
 
     Works on any machine with a terminal - the user opens the URL on whatever
     device has a browser, and pastes back the full URL the redirect lands on
-    (even if the page fails to load). PKCE (code_verifier) is validated by
-    fetch_token; the redirect URL must be complete and fresh (codes expire
-    in minutes).
+    (even if the page fails to load). The pasted URL must be complete and
+    fresh (auth codes expire within minutes).
     """
     import sys
+    from urllib.parse import parse_qs, urlparse
 
     # Desktop-type clients may use http://localhost (any port) without
     # console registration. The redirect lands on a page that fails to
@@ -22,7 +22,7 @@ def _console_auth(flow, logger):
     # flow.redirect_uri covers both the auth request and the token
     # exchange (requests_oauthlib sends it from the session).
     flow.redirect_uri = "http://localhost"
-    auth_url, _state = flow.authorization_url(prompt="consent")
+    auth_url, state = flow.authorization_url(prompt="consent")
     print("Open this URL in a browser on ANY device to authorize:")
     print()
     print(auth_url)
@@ -34,8 +34,38 @@ def _console_auth(flow, logger):
     if not redirect_url:
         print("No URL entered, aborting.", file=sys.stderr)
         sys.exit(1)
+
+    params = {k: v[0] for k, v in parse_qs(urlparse(redirect_url).query).items()}
+    if "error" in params:
+        print(
+            "Google returned an error: %s (%s)"
+            % (params["error"], params.get("error_description", "")),
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    if params.get("state") != state:
+        print(
+            "State mismatch - the pasted URL is not from this run's auth "
+            "request. Re-run and paste the URL from THIS run.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    code = params.get("code")
+    if not code:
+        print(
+            "No 'code' parameter in the pasted URL - copy the FULL address "
+            "bar URL, including ?code=...&state=...",
+            file=sys.stderr,
+        )
+        sys.exit(1)
     try:
-        flow.fetch_token(authorization_response=redirect_url)
+        # Pass the code directly instead of authorization_response:
+        # oauthlib's redirect-URI parser rejects non-https URLs and the
+        # pasted URL is http://localhost (run_local_server works around
+        # this by swapping the scheme). We validate state/error/code
+        # ourselves above; the token POST itself goes to https and
+        # carries redirect_uri + PKCE code_verifier from the session.
+        flow.fetch_token(code=code)
     except Exception as e:
         print(
             "Token exchange failed (%s). Check the pasted URL is complete "
@@ -106,7 +136,7 @@ def auth_with_calendar_api(config, logger):
                 # and pastes the resulting redirect URL back. No browser and
                 # no local port needed on this machine.
                 logger.info("Starting console auth flow")
-                creds = _console_auth(flow, logger)
+                creds = _console_auth(flow)
             else:
                 logger.info("Starting local-server auth flow")
                 creds = flow.run_local_server(port=0)
