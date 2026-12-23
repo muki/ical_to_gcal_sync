@@ -5,6 +5,41 @@ from __future__ import print_function
 __all__ = ["auth_with_calendar_api", "get_gcal_events", "get_gcal_calendar"]
 
 
+def _console_auth(flow, logger):
+    """Manual OAuth: print the auth URL, accept the pasted redirect URL.
+
+    Works on any machine with a terminal - the user opens the URL on whatever
+    device has a browser, and pastes back the full URL the redirect lands on
+    (even if the page fails to load). PKCE (code_verifier) is validated by
+    fetch_token; the redirect URL must be complete and fresh (codes expire
+    in minutes).
+    """
+    import sys
+
+    auth_url, _state = flow.authorization_url(prompt="consent")
+    print("Open this URL in a browser on ANY device to authorize:")
+    print()
+    print(auth_url)
+    print()
+    redirect_url = input(
+        "After approving, paste the full redirect URL here "
+        "(the browser address bar URL, even if the page failed to load): "
+    ).strip()
+    if not redirect_url:
+        print("No URL entered, aborting.", file=sys.stderr)
+        sys.exit(1)
+    try:
+        flow.fetch_token(authorization_response=redirect_url)
+    except Exception as e:
+        print(
+            "Token exchange failed (%s). Check the pasted URL is complete "
+            "and unexpired, then re-run." % str(e),
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    return flow.credentials
+
+
 def auth_with_calendar_api(config, logger):
     """Build an authenticated Google Calendar API service.
 
@@ -56,11 +91,19 @@ def auth_with_calendar_api(config, logger):
                 sys.exit(1)
             from google_auth_oauthlib.flow import InstalledAppFlow
 
-            logger.info("Starting interactive auth flow")
             flow = InstalledAppFlow.from_client_secrets_file(
                 config["CLIENT_SECRET_FILE"], [config["SCOPES"]]
             )
-            creds = flow.run_local_server(port=0)
+            if config.get("OAUTH_CONSOLE", True):
+                # Manual flow (replaces the removed run_console/OOB flow):
+                # print the auth URL, user opens it on ANY device, approves,
+                # and pastes the resulting redirect URL back. No browser and
+                # no local port needed on this machine.
+                logger.info("Starting console auth flow")
+                creds = _console_auth(flow, logger)
+            else:
+                logger.info("Starting local-server auth flow")
+                creds = flow.run_local_server(port=0)
 
         # save credentials if successful
         with open(config["CREDENTIAL_PATH"], "w") as token:

@@ -42,21 +42,25 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now ical-sync-i2g.timer ical-sync-g2i.timer ical-sync-g2i-full.timer
 ```
 
-## OAuth (once, on a machine with a browser)
+## OAuth (once, anywhere with a terminal)
 
-The Google token cannot be created headlessly. On your laptop:
+The Google token cannot be created fully unattended, but with the console
+flow (`OAUTH_CONSOLE = True`, the default) the machine running the job needs
+no browser at all — you open the printed URL on any device (phone, laptop),
+approve, and paste the redirect URL back:
 
 ```sh
-pip install -r requirements.txt
-cp config.py.example config.py   # same client secret file, credentials path
-python -m ical_sync i2g          # completes the browser flow, writes
-                                 # ical_to_gcal_sync_credentials.json
+# set REAUTH = True in config.py for this one interactive run
+python -m ical_sync i2g
+# prints an auth URL -> open it on any device -> approve ->
+# paste the full redirect URL (even a failed-to-load localhost page) back
+# writes ical_to_gcal_sync_credentials.json
 ```
 
-Then copy `ical_to_gcal_sync_credentials.json` and the client secret JSON
-(`ical_to_gcal_sync_client_secret.json`) to the Pi, both chmod 600. Refresh
-tokens last ~long-term but can be revoked; when a run starts logging
-`Credentials need manually approved!` you repeat this step.
+Do this directly on the Pi if convenient — no need to copy credentials
+between machines. Set `REAUTH = False` again afterwards. Refresh tokens last
+long-term but can be revoked; when a run starts logging `Credentials need
+manually approved!` you repeat this step.
 
 The jobs **fail fast** when credentials are missing/expired and no TTY is
 attached — they will not hang on a browser redirect from cron/systemd
