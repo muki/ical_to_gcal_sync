@@ -27,6 +27,30 @@ ICAL_FEEDS = [
 #   ...
 ]
 
+# Google Calendar feeds (g2i direction: Google -> CalDAV mirror).
+#
+# 'source': the Google Calendar to read — a calendar ID of the form
+# 'ID@group.calendar.google.com', or 'primary' for the default calendar.
+# 'destination': the full CalDAV calendar URL to mirror into, e.g.
+# 'https://radicale.example.org/user/calendar/'. Authentication uses
+# ICAL_FEED_USER / ICAL_FEED_PASS below.
+#
+# GCAL_FEEDS is used by the anonymised mirror job (ical-sync-g2i: fixed
+# placeholder summary, native events only). GCAL_FULL_FEEDS is used by the
+# verbatim-copy job (ical-sync-g2i-full). At least one entry is required in
+# each; a job with an unfilled '<...>' placeholder exits with an error. If
+# you use both, the destinations MUST be different CalDAV calendars — both
+# jobs reuse the Google event IDs as UIDs and would overwrite each other's
+# events otherwise. Don't enable the timer for a job you don't want to run.
+
+GCAL_FEEDS = [
+    {'source': 'primary', 'destination': '<https://radicale.example.org/user/djnd/>'},
+]
+
+GCAL_FULL_FEEDS = [
+    {'source': 'primary', 'destination': '<https://radicale.example.org/user/djnd-full/>'},
+]
+
 # Authentication information for the ical feeds.
 # The same credentials are used for all feeds where 'files' is False
 # If the feed does not require authentication or if FILES is true, it should be left to None
