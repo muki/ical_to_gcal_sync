@@ -110,6 +110,17 @@ STATUS_PATH = 'status.json'
 # calendar, so it is opt-in (AUDIT F6.3).
 DELETE_MODE = 'never'
 
+# Deletion policy for the g2i direction (Google -> CalDAV mirror(s)):
+# "window" (default): the mirror always equals the fetched window — events
+#   outside [today - PAST_DAYS_TO_SYNC, today + ICAL_DAYS_TO_SYNC] are
+#   deleted from the mirror each run (a rolling window; the pre-flag
+#   behaviour). With PAST_DAYS_TO_SYNC = 0, yesterday's events vanish from
+#   the mirror today.
+# "never": nothing is ever deleted from the mirror — it accumulates
+#   history instead of tracking the window.
+# Any other value is a hard config error (the job exits before syncing).
+GCAL_DELETE_MODE = 'window'
+
 # Dead-man switch: GET this URL after each fully successful run (Uptime Kuma
 # push monitor / healthchecks.io compatible). No-op when unset. Put the real
 # URL in the chmod 600 env file, not in a committed config.

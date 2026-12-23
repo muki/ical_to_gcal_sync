@@ -36,6 +36,29 @@ STATUS_MAP = {
     "cancelled": "CANCELLED",
 }
 
+# Deletion policy for the g2i direction, set via the GCAL_DELETE_MODE config
+# key (top-level, like DELETE_MODE for i2g):
+#   "window" (default) - the mirror always equals the fetched GCal window:
+#       mirrored UIDs outside [today - PAST_DAYS_TO_SYNC, today +
+#       ICAL_DAYS_TO_SYNC] are deleted on each run (the pre-flag behaviour).
+#   "never" - never delete from the CalDAV mirror; it accumulates history.
+GCAL_DELETE_MODES = ("window", "never")
+
+
+def caldav_uids_to_delete(caldav_events, gcal_event_ids, delete_mode):
+    """UIDs in the CalDAV mirror that ``delete_mode`` says to delete.
+
+    Raises ValueError on an unknown mode.
+    """
+    if delete_mode == "never":
+        return []
+    if delete_mode != "window":
+        raise ValueError(
+            "GCAL_DELETE_MODE must be one of %s, got %r"
+            % (", ".join(GCAL_DELETE_MODES), delete_mode)
+        )
+    return [uid for uid in caldav_events if uid not in gcal_event_ids]
+
 
 def gcal_event_to_ical_bytes(gcal_event, mode, prodid):
     """Convert a Google Calendar event dict to iCal bytes (a full VCALENDAR).
@@ -142,20 +165,20 @@ def sync_feed(feed, service, config, logger, mode):
 
     gcal_event_ids = {ev["id"] for ev in gcal_events}
 
-    # delete CalDAV events no longer in GCal
-    for uid in list(caldav_events.keys()):
-        if uid not in gcal_event_ids:
-            logger.info(
-                '> Deleting event "%s" from CalDAV'
-                % caldav_events[uid].get("summary", "<unnamed>")
-            )
-            try:
-                delete_caldav_event(caldav_url, uid, caldav_auth, config)
-                stats.deleted += 1
-                time.sleep(sleep_time)
-            except requests.HTTPError as e:
-                logger.error("> Failed to delete %s: %s" % (uid, e))
-                stats.errors += 1
+    # delete CalDAV events no longer in GCal, per GCAL_DELETE_MODE
+    delete_mode = config.get("GCAL_DELETE_MODE", "window")
+    for uid in caldav_uids_to_delete(caldav_events, gcal_event_ids, delete_mode):
+        logger.info(
+            '> Deleting event "%s" from CalDAV'
+            % caldav_events[uid].get("summary", "<unnamed>")
+        )
+        try:
+            delete_caldav_event(caldav_url, uid, caldav_auth, config)
+            stats.deleted += 1
+            time.sleep(sleep_time)
+        except requests.HTTPError as e:
+            logger.error("> Failed to delete %s: %s" % (uid, e))
+            stats.errors += 1
 
     # add or update GCal events in CalDAV
     for gcal_event in gcal_events:
@@ -212,6 +235,15 @@ def main(force_full=None):
                 % (feeds_key, feed["destination"])
             )
             sys.exit(1)
+
+    delete_mode = config.get("GCAL_DELETE_MODE", "window")
+    if delete_mode not in GCAL_DELETE_MODES:
+        print(
+            "GCAL_DELETE_MODE must be one of %s, got %r"
+            % (", ".join(GCAL_DELETE_MODES), delete_mode),
+            file=sys.stderr,
+        )
+        sys.exit(1)
 
     logger.debug("> Loading credentials")
     service = auth_with_calendar_api(config, logger)
